@@ -1,0 +1,175 @@
+/**
+ * AI Textbook Tutor - Custom Styles
+ *
+ * This file contains custom CSS for the Docusaurus theme.
+ */
+
+/* Color palette */
+:root {
+  --ifm-color-primary: #2e8555;
+  --ifm-color-primary-dark: #29784c;
+  --ifm-color-primary-darker: #277148;
+  --ifm-color-primary-darkest: #205d3b;
+  --ifm-color-primary-light: #33925d;
+  --ifm-color-primary-lighter: #359962;
+  --ifm-color-primary-lightest: #3cad6e;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode colors */
+[data-theme='dark'] {
+  --ifm-color-primary: #25c2a0;
+  --ifm-color-primary-dark: #21af90;
+  --ifm-color-primary-darker: #1fa588;
+  --ifm-color-primary-darkest: #1a8870;
+  --ifm-color-primary-light: #29d5b0;
+  --ifm-color-primary-lighter: #32d8b4;
+  --ifm-color-primary-lightest: #4fddbf;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+/* Text highlighting for Q&A feature */
+.text-highlight {
+  background-color: rgba(255, 235, 59, 0.4);
+  border-radius: 2px;
+  padding: 0 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.text-highlight:hover {
+  background-color: rgba(255, 235, 59, 0.6);
+}
+
+.text-highlight.selected {
+  background-color: rgba(76, 175, 80, 0.4);
+  box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.3);
+}
+
+/* Chat interface styles */
+.chat-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 400px;
+  max-height: 500px;
+  background: var(--ifm-background-color);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  font-weight: 600;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.chat-input-container {
+  padding: 16px;
+  border-top: 1px solid var(--ifm-color-emphasis-300);
+}
+
+/* Authentication status indicator */
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.auth-status.authenticated {
+  color: var(--ifm-color-success);
+}
+
+.auth-status.unauthenticated {
+  color: var(--ifm-color-warning);
+}
+
+/* Selection indicator */
+.selection-indicator {
+  background: var(--ifm-color-emphasis-100);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  margin-bottom: 12px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .chat-container {
+    width: calc(100% - 40px);
+    bottom: 10px;
+    right: 10px;
+    left: 10px;
+  }
+
+  .chat-toggle-button {
+    width: 48px !important;
+    height: 48px !important;
+    bottom: 10px !important;
+    right: 10px !important;
+  }
+}
+
+/* Text highlighter container */
+.text-highlighter-container {
+  position: relative;
+}
+
+.text-highlighter-container ::selection {
+  background-color: rgba(255, 235, 59, 0.5);
+}
+
+/* Book page with chat layout */
+.book-page-with-chat {
+  position: relative;
+  min-height: 100%;
+}
+
+/* Chat message styles */
+.chat-message-user {
+  background: var(--ifm-color-primary);
+  color: white;
+}
+
+.chat-message-assistant {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.chat-message-refusal {
+  background: rgba(255, 152, 0, 0.1);
+  border-left: 3px solid var(--ifm-color-warning);
+}
+
+/* Loading animation */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.chat-loading {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Chat toggle button hover effect */
+.chat-toggle-button:hover {
+  transform: scale(1.05);
+}
+
+.chat-toggle-button:active {
+  transform: scale(0.95);
+}

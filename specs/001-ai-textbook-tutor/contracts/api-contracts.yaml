@@ -1,0 +1,382 @@
+openapi: 3.0.3
+info:
+  title: AI Textbook Tutor API
+  description: |
+    API contracts for the AI Textbook Tutor System.
+    All endpoints require authentication per Constitution V.
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+    description: API base path
+
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: session_token
+      description: Session-based authentication required for all chatbot endpoints
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+
+    AuthRequired:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "auth_required"
+        message:
+          type: string
+          example: "Authentication required to access chatbot"
+
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: User's question or request
+          example: "What does this paragraph mean?"
+        highlighted_text:
+          type: string
+          nullable: true
+          description: Selected text from book (if any)
+        chapter_id:
+          type: string
+          nullable: true
+          description: Current chapter context
+
+    ChatResponse:
+      type: object
+      required:
+        - response
+        - intent
+        - metadata
+      properties:
+        response:
+          type: string
+          description: Tutor's response
+        intent:
+          type: string
+          enum: [summary, definition, explanation, qa, out_of_scope, refusal]
+          description: Classified intent
+        metadata:
+          type: object
+          properties:
+            context_type:
+              type: string
+              enum: [highlighted, chapter, none]
+            confidence:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 1
+            agent_used:
+              type: string
+              description: Which agent generated response
+
+    RefusalResponse:
+      type: object
+      required:
+        - response
+        - intent
+        - reason
+      properties:
+        response:
+          type: string
+          description: Refusal message
+        intent:
+          type: string
+          enum: [out_of_scope, refusal]
+        reason:
+          type: string
+          description: Why the request was refused
+
+    ChapterSummary:
+      type: object
+      required:
+        - chapter_id
+        - title
+        - summary
+      properties:
+        chapter_id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+          description: Book-grounded summary
+
+    TermDefinition:
+      type: object
+      required:
+        - term
+        - definition
+      properties:
+        term:
+          type: string
+        definition:
+          type: string
+          description: Book's definition
+        chapter_refs:
+          type: array
+          items:
+            type: string
+
+    UserPreferences:
+      type: object
+      properties:
+        learning_depth:
+          type: string
+          enum: [beginner, advanced]
+          default: beginner
+        language_preference:
+          type: string
+          default: "en"
+        chapter_format:
+          type: string
+          enum: [detailed, concise]
+          default: detailed
+
+    Chapter:
+      type: object
+      required:
+        - chapter_id
+        - title
+        - order
+      properties:
+        chapter_id:
+          type: string
+        title:
+          type: string
+        order:
+          type: integer
+        content_preview:
+          type: string
+          description: First 200 characters
+
+security:
+  - SessionAuth: []
+
+paths:
+  /chat:
+    post:
+      summary: Send a chat message
+      description: |
+        Primary endpoint for all chatbot interactions.
+        Requires authentication (FR-001, FR-002).
+        Router classifies intent before response (FR-003).
+      operationId: sendChatMessage
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ChatResponse'
+                  - $ref: '#/components/schemas/RefusalResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /chapters:
+    get:
+      summary: List all chapters
+      description: Returns list of book chapters. Available to authenticated users.
+      operationId: listChapters
+      tags:
+        - Book
+      responses:
+        '200':
+          description: List of chapters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Chapter'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+
+  /chapters/{chapter_id}/summary:
+    get:
+      summary: Get chapter summary
+      description: |
+        Returns a book-grounded summary of the specified chapter (FR-006).
+        Summary uses only book content and terminology (SC-005).
+      operationId: getChapterSummary
+      tags:
+        - Book
+      parameters:
+        - name: chapter_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chapter summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChapterSummary'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+        '404':
+          description: Chapter not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /terms/{term}:
+    get:
+      summary: Get term definition
+      description: |
+        Returns the book's definition of a term (FR-007).
+        Only book-defined terms are returned.
+      operationId: getTermDefinition
+      tags:
+        - Book
+      parameters:
+        - name: term
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Term definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TermDefinition'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+        '404':
+          description: Term not found in book
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefusalResponse'
+
+  /preferences:
+    get:
+      summary: Get user preferences
+      description: Returns the authenticated user's preferences (FR-009, FR-010).
+      operationId: getPreferences
+      tags:
+        - User
+      responses:
+        '200':
+          description: User preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+
+    put:
+      summary: Update user preferences
+      description: |
+        Updates the authenticated user's preferences.
+        Preferences are strictly user-scoped (FR-010, Constitution XI).
+      operationId: updatePreferences
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferences'
+      responses:
+        '200':
+          description: Preferences updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRequired'
+        '400':
+          description: Invalid preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/status:
+    get:
+      summary: Check authentication status
+      description: Returns current authentication state. Used by frontend for gating.
+      operationId: getAuthStatus
+      tags:
+        - Auth
+      security: []  # No auth required to check status
+      responses:
+        '200':
+          description: Authentication status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated:
+                    type: boolean
+                  user_id:
+                    type: string
+                    nullable: true
